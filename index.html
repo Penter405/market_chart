@@ -83,17 +83,17 @@ svg .clabel{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--card)
 .switch input:checked + .track{background:#1a9ad7}
 .switch input:checked + .track::after{left:19px}
 .toplink{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--card)}
-body.book{--bg:#eef1f3;--card:#ffffff;--ink:#1d1d1d;--quiet:#5d6166;--grid:transparent;--axis:#1d1d1d;--border:#d5dde3;--chip:#f3f6f8;
-  --rev:#1a9ad7;--rev2:#1f5f8b;--cost:#1d1d1d;--cost2:#555b61;--cost3:#8a9096;--prod:#1a9ad7;--prod2:#1f5f8b;--util:#1a9ad7;--util2:#1f5f8b;--profit:#1f5f8b;--good:#1a9ad7;--bad:#e0574f;--accent:#1a9ad7}
 body.book svg text{font-family:"Times New Roman","Noto Serif TC","PMingLiU",serif}
-body.book svg .grid,body.book svg .tick{display:none}
-body.book svg .zero{stroke:#1d1d1d;stroke-dasharray:none;stroke-width:1.3}
-body.book svg .axis{stroke:#1d1d1d;stroke-width:1.3}
-body.book svg .clabel{fill:#1d1d1d;font-weight:400;font-size:13.5px}
+body.book svg .grid,body.book svg .tick,body.book svg .axt{display:none}
+body.book svg .axis{stroke:var(--ink);stroke-width:1.3}
+body.book svg .zero{stroke:var(--ink);stroke-dasharray:none;stroke-width:1.3}
+body.book svg .clabel{font-weight:400;font-size:13.5px}
 body.book svg .pt{font-size:12.5px}
-body.book svg .booklbl{fill:#1d1d1d;font-size:14px}
+svg .booklbl{fill:var(--ink);font-size:13.5px}
+svg .bk{fill:var(--ink);font-size:13px;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+svg .bk.note{fill:var(--quiet);font-size:11.5px}
 body:not(.book) svg .booklbl{display:none}
-body.book svg .axt{display:none}
+body.book svg .xb.neg{display:none}
 .empty{color:var(--quiet);padding:40px;text-align:center;background:var(--card);border:1px dashed var(--border);border-radius:10px}
 </style>
 </head>
@@ -103,7 +103,7 @@ body.book svg .axt{display:none}
     <h1>市場曲線比較器</h1>
     <p>選市場、選曲線（總量 T／平均 A／邊際 M），把相關的圖疊在一起或上下對照。滑鼠移到圖上可讀出同一個 Q 的所有數值。</p>
   </div>
-  <label class="switch" title="改成課本的畫法：黑色座標軸、原點 O、藍色曲線、沒有格線與刻度"><input type="checkbox" id="book"><span class="track"></span>課本風格</label>
+  <label class="switch" title="改成課本的畫法與代號：原點 O、成本 C／產量 Q／勞動量 L、a、b、E、L₁、Q₁、P = AR = MR = d、E_d &gt; 1…"><input type="checkbox" id="book"><span class="track"></span>課本風格</label>
   <a class="toplink" href="paper.html">講義：四大市場的定義與證明 →</a>
 </header>
 <div class="layout">
@@ -286,25 +286,124 @@ function xTitle(cs) {
 }
 
 /* ---------- book style labels ---------- */
-function yLetters(cs, panel) {
-  const out = [];
-  const add = v => { if (!out.includes(v)) out.push(v); };
-  for (const c of cs) {
-    if (c.panel !== panel) continue;
-    if (panel === 'T') add({ rev: 'TR', cost: 'TC', profit: 'π', prod: 'TP', util: 'TU' }[c.fam]);
-    else add({ rev: 'P、C', cost: 'P、C', prod: 'AP、MP', util: 'AU、MU' }[c.fam]);
+function axisTitles(cs, panel) {
+  const fams = new Set(cs.filter(c => panel === 'any' || c.panel === panel).map(c => c.fam));
+  const only = f => fams.size === 1 && fams.has(f);
+  if (!fams.size) return '';
+  if (panel === 'T') {
+    if (only('cost')) return '成本 C';
+    if (only('prod')) return '產量 Q（TP）';
+    if (only('util')) return 'TU';
+    if (only('rev')) return 'TR';
+    const out = [];
+    if (fams.has('rev')) out.push('TR'); if (fams.has('cost')) out.push('TC'); if (fams.has('profit')) out.push('π');
+    if (fams.has('prod')) out.push('TP'); if (fams.has('util')) out.push('TU');
+    return out.join('、');
   }
-  return out.join('、');
+  if (only('cost')) return '成本 C';
+  if (only('rev')) return 'AR、MR';
+  if (only('prod')) return 'AP、MP';
+  if (only('util')) return 'MU';
+  if ([...fams].every(f => f === 'rev' || f === 'cost')) return 'P、C';
+  return '每單位';
+}
+function xTitleBook(cs) {
+  const fams = new Set(cs.map(c => c.fam));
+  if (fams.size === 1 && fams.has('prod')) return '勞動量 L';
+  if (fams.size === 1 && fams.has('util')) return '消費量 Q';
+  if (fams.has('prod')) return '產量 Q／勞動量 L';
+  return '產量 Q';
 }
 function bookLabels(cs, mode, G) {
-  const fams = new Set(cs.map(c => c.fam));
-  const xl = fams.size === 1 && fams.has('prod') ? 'L' : 'Q';
   let s = `<text class="booklbl" x="${G.l - 14}" y="${G.zeroY + 16}">O</text>`;
-  s += `<text class="booklbl" x="${G.W - G.r + 6}" y="${G.zeroY + 5}" ${mode === 'merge' ? 'dy="16" text-anchor="end"' : ''}>${xl}</text>`;
-  const left = mode === 'U' ? yLetters(cs, 'U') : yLetters(cs, 'T');
-  s += `<text class="booklbl" x="${G.l - 4}" y="${G.top - 8}">${left}</text>`;
-  if (mode === 'merge') { const right = yLetters(cs, 'U'); if (right) s += `<text class="booklbl" x="${G.W - G.r}" y="${G.top - 8}" text-anchor="end">${right}</text>`; }
+  s += `<text class="booklbl" x="${G.W - G.r}" y="${G.bottom + 34}" text-anchor="end">${xTitleBook(cs)}</text>`;
+  const left = mode === 'U' ? axisTitles(cs, 'U') : axisTitles(cs, 'T');
+  s += `<text class="booklbl" x="${G.l - 4}" y="${G.top - 9}">${left}</text>`;
+  if (mode === 'merge') { const right = axisTitles(cs, 'U'); if (right) s += `<text class="booklbl" x="${G.W - G.r}" y="${G.top - 9}" text-anchor="end">右軸：${right}</text>`; }
   return s;
+}
+function bookCurveLabel(c, m) {
+  if (!state.book) return c.label;
+  if (m.id === 'pc' && c.id === 'AR') return state.curves.has('MR') ? 'P = AR = MR = d' : 'P = AR = d';
+  if (m.id === 'pc' && c.id === 'MR' && state.curves.has('AR')) return null;
+  if (c.id === 'AR') return 'P = AR = D';
+  if (c.id === 'PI') return 'π';
+  return c.label;
+}
+
+/* book-style annotation: letters and projections like the textbook */
+function annotateBook(m, cs, pts, G, mode) {
+  const out = { under: '', over: '', labels: '' };
+  if (!state.showPoints) return out;
+  const has = i => cs.some(c => c.id === i);
+  const { X, YT, YU } = G;
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" fill="var(--ink)" stroke="var(--card)" stroke-width="1.2"/>`;
+  const t = (x, y, s, a = 'start', cls = 'bk') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+  const drop = (q, y) => `<line class="guide" x1="${X(q)}" x2="${X(q)}" y1="${y}" y2="${G.axisY}"/>`;
+  const left = (q, y) => `<line class="guide" x1="${G.l}" x2="${X(q)}" y1="${y}" y2="${y}"/>`;
+  const xl = new Map();
+  const xlab = (q, s) => { const k = q.toFixed(2); xl.set(k, xl.has(k) ? xl.get(k) + '=' + s : s); };
+  const pt = (q, y, letter, dx = 7, dy = -7, a = 'start') => { out.over += dot(X(q), y); out.labels += t(X(q) + dx, y + dy, letter, a); };
+  const isPC = m.id === 'pc', qs = pts.qstar;
+  const inRange = (Y, v, d) => Y && isFinite(v);
+
+  if (YU) {
+    if (has('MC')) { const y = YU(mc(4)); out.under += drop(4, y); pt(4, y, 'a', 0, 17, 'middle'); xlab(4, 'Q₁'); out.labels += t(X(4) + 10, y + 30, 'MC 最低', 'start', 'bk note'); }
+    if (has('AVC')) { const y = YU(avc(6)); out.under += drop(6, y); pt(6, y, 'b', 0, 17, 'middle'); xlab(6, 'Q₂'); out.labels += t(X(6) + 10, y + 30, isPC && has('MC') ? '歇業點（AVC 最低）' : 'AVC 最低', 'start', 'bk note'); }
+    if (has('AC') && pts.acmin) { const q = pts.acmin, y = YU(ac(q)); out.under += drop(q, y); pt(q, y, 'c', 8, -8); xlab(q, 'Q₃'); out.labels += t(X(q) + 18, y - 8, isPC && has('MC') ? '損益兩平點（AC 最低）' : 'AC 最低', 'start', 'bk note'); }
+    if (has('MR') && has('MC') && qs) {
+      const y = YU(mc(qs)); out.under += drop(qs, y); pt(qs, y, 'E', 8, 14); xlab(qs, 'Q*');
+      out.labels += t(X(qs) + 20, y + 14, 'MR = MC', 'start', 'bk note');
+      if (has('AR') && !isPC) { const yp = YU(pts.pstar); out.under += left(qs, yp) + drop(qs, yp); out.over += dot(X(qs), yp); out.labels += t(G.l + 4, yp - 6, 'P*'); }
+      if (has('AR') && isPC) out.labels += t(G.l + 4, YU(pts.pstar) - 6, 'P*');
+      if (pts.shut) out.labels += t(X(qs) + 8, y - 22, 'P &lt; AVC → 停工', 'start', 'bk note');
+    }
+    if (!isPC && has('AR') && pts.trmax) {
+      const q1 = pts.trmax, y1 = YU(m.ar(q1));
+      out.over += dot(X(q1), y1);
+      out.labels += t(X(q1) + 8, y1 - 8, 'E<tspan dy="3" font-size="10">d</tspan><tspan dy="-3"> = 1</tspan>');
+      const qa = q1 * 0.4, qb = Math.min(q1 + (QMAX - q1) * 0.55, QMAX - 0.6);
+      out.labels += t(X(qa) + 8, YU(m.ar(qa)) - 8, 'E<tspan dy="3" font-size="10">d</tspan><tspan dy="-3"> &gt; 1</tspan>');
+      if (isFinite(m.ar(qb))) out.labels += t(X(qb) + 8, YU(m.ar(qb)) - 8, 'E<tspan dy="3" font-size="10">d</tspan><tspan dy="-3"> &lt; 1</tspan>');
+      if (has('MR')) { out.under += drop(q1, y1); out.over += dot(X(q1), YU(0)); out.labels += t(X(q1) + 6, YU(0) + 15, 'MR = 0', 'start', 'bk note'); }
+    }
+    if (m.kink && has('MR')) {
+      const k = m.kink;
+      out.over += `<line x1="${X(k)}" x2="${X(k)}" y1="${YU(m.mrUp)}" y2="${YU(m.mrDown)}" stroke="var(--rev2)" stroke-width="2" stroke-dasharray="3 3"/>`;
+      out.labels += t(X(k) - 8, (YU(m.mrUp) + YU(m.mrDown)) / 2, 'MR 斷層', 'end', 'bk note');
+    }
+    if (has('MP')) {
+      const yc = YU(mp(4)); out.under += drop(4, yc); pt(4, yc, "C′", 0, -9, 'middle'); xlab(4, 'L₁');
+      out.over += dot(X(MP_ZERO), YU(0)); out.labels += t(X(MP_ZERO) + 6, YU(0) - 7, "A′"); xlab(MP_ZERO, 'L₃');
+    }
+    if (has('AP') && has('MP')) { const y = YU(ap(6)); out.under += drop(6, y); pt(6, y, "B′", 8, -8); xlab(6, 'L₂'); out.labels += t(X(6) + 26, y - 8, 'AP 最高 = MP', 'start', 'bk note'); }
+    if (has('MU')) { out.over += dot(X(MU_ZERO), YU(0)); out.labels += t(X(MU_ZERO) + 6, YU(0) - 7, 'MU = 0', 'start', 'bk note'); xlab(MU_ZERO, 'Q₀'); }
+  }
+  if (YT) {
+    if (has('TP')) {
+      out.under += `<line class="guide" x1="${X(0)}" y1="${YT(0)}" x2="${X(7.6)}" y2="${YT(tp(6) * 7.6 / 6)}"/>`;
+      [[4, 'C', '反曲點', 'L₁'], [6, 'B', 'AP 最高', 'L₂'], [MP_ZERO, 'A', 'TP 最高', 'L₃']].forEach(([q, L, note, xs]) => {
+        const y = YT(tp(q)); out.under += drop(q, y); pt(q, y, L, -8, -6, 'end'); xlab(q, xs);
+        out.labels += t(X(q) + 6, y + 16, note, 'start', 'bk note');
+      });
+    }
+    if (has('TVC') || has('TC')) {
+      if (has('TVC')) { const y = YT(tvc(4)); out.under += drop(4, y); pt(4, y, 'a', 6, 15); }
+      if (has('TC')) { const y = YT(state.fc + tvc(4)); out.under += drop(4, y); pt(4, y, "a′", -8, -6, 'end'); }
+      xlab(4, 'Q₁'); out.labels += t(X(4) + 8, YT(has('TC') ? state.fc + tvc(4) : tvc(4)) - 8, '反曲點', 'start', 'bk note');
+    }
+    if (has('TFC')) out.labels += t(G.l - 6, YT(state.fc) + 4, 'C₀', 'end');
+    if (!isPC && has('TR') && pts.trmax) { const q = pts.trmax, y = YT(m.tr(q)); out.under += drop(q, y); out.over += dot(X(q), y); out.labels += t(X(q), y - 9, 'TR 最大', 'middle'); }
+    if (qs && has('TR') && has('TC')) {
+      const y1 = YT(m.tr(qs)), y2 = YT(state.fc + tvc(qs));
+      out.under += drop(qs, Math.min(y1, y2));
+      out.over += `<line x1="${X(qs)}" x2="${X(qs)}" y1="${y1}" y2="${y2}" stroke="var(--profit)" stroke-width="3.5" stroke-linecap="round"/>`;
+      out.labels += t(X(qs) - 8, (y1 + y2) / 2 + 4, 'π', 'end'); xlab(qs, 'Q*');
+    } else if (qs && has('PI')) { const y = YT(m.tr(qs) - state.fc - tvc(qs)); out.under += drop(qs, y); pt(qs, y, 'π 最大', 0, -9, 'middle'); xlab(qs, 'Q*'); }
+    if (has('TU')) { const y = YT(tu(MU_ZERO)); out.under += drop(MU_ZERO, y); pt(MU_ZERO, y, 'TU 最大', 0, -9, 'middle'); xlab(MU_ZERO, 'Q₀'); }
+  }
+  for (const [k, s] of xl) out.labels += t(X(+k) - (G.axisY !== G.bottom ? 8 : 0), G.axisY + 16, s, G.axisY !== G.bottom ? 'end' : 'middle');
+  return out;
 }
 
 /* ---------- drawing ---------- */
@@ -319,6 +418,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   const primary = mode === 'U' ? dom.U : dom.T, Yp = mode === 'U' ? YU : YT;
   const yOf = c => c.panel === 'T' ? YT : YU;
   const G = { X, YT, YU, l, r, t, b, W, H, top: t, bottom: H - b, zeroY: Yp(0) };
+  G.axisY = primary.lo < 0 ? G.zeroY : G.bottom;
 
   let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
   for (let v = primary.lo; v <= primary.hi + 1e-9; v += primary.step) {
@@ -335,7 +435,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   }
   if (primary.lo < 0) s += `<line class="zero" x1="${l}" x2="${W - r}" y1="${Yp(0)}" y2="${Yp(0)}"/>`;
   if (mode === 'merge' && dom.U && dom.U.lo < 0) s += `<line class="zero" x1="${l}" x2="${W - r}" y1="${YU(0)}" y2="${YU(0)}"/>`;
-  s += `<line class="axis" x1="${l}" x2="${l}" y1="${t}" y2="${H - b}"/><line class="axis" x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}"/>`;
+  s += `<line class="axis" x1="${l}" x2="${l}" y1="${t}" y2="${H - b}"/><line class="axis xb${primary.lo < 0 ? ' neg' : ''}" x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}"/>`;
   if (mode === 'merge') s += `<line class="axis" x1="${W - r}" x2="${W - r}" y1="${t}" y2="${H - b}"/>`;
   const leftTitle = mode === 'U' ? '每單位（價格・平均・邊際）' : (mode === 'merge' ? '左軸：總量' : '總量');
   s += `<text class="axt" x="${l}" y="${t - 10}">${leftTitle}</text>`;
@@ -343,7 +443,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   s += `<text class="axt" x="${W - r}" y="${H - 6}" text-anchor="end">${xTitle(cs)}</text>`;
 
   s += bookLabels(cs, mode, G);
-  const ann = annotate(m, cs, pts, G, mode);
+  const ann = state.book ? annotateBook(m, cs, pts, G, mode) : annotate(m, cs, pts, G, mode);
   s += `<g clip-path="url(#${id})">`;
   s += profitRect(m, cs, pts, G);
   s += ann.under;
@@ -362,7 +462,8 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
       if (v >= d.lo && v <= d.hi) last = { x: X(q), y: Y(v) };
     }
     s += `<path d="${path}" fill="none" stroke="var(${c.color})" stroke-width="${c.kind === 'T' ? 2.6 : 2.1}" stroke-dasharray="${c.dash}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if (last) labels.push({ text: c.label, x: last.x, y: last.y, color: c.color });
+    const lt = bookCurveLabel(c, m);
+    if (last && lt) labels.push({ text: lt, x: last.x, y: last.y, color: c.color });
   }
   s += ann.over + '</g>';
   labels.sort((a, b) => a.y - b.y);

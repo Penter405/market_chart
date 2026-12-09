@@ -42,6 +42,21 @@ svg .cv2{stroke:var(--deep);stroke-width:2;fill:none}
 svg .gd{stroke:#7a7f84;stroke-width:1;stroke-dasharray:4 3;fill:none}
 svg .dot{fill:#1d1d1d}
 svg .small{font-size:12px}
+@media screen and (prefers-color-scheme: dark){
+  :root{--blue:#4fb6ea;--deep:#8cc4ea;--pale:#1d2a33;--head:#1f3443;--ink:#e6e8ea;--quiet:#a0a6ab;--rule:#3a4650}
+  html{background:#121417}
+  .page{background:#1b1e22;box-shadow:none}
+  h2{color:#0f1418}
+  thead th,tbody th{color:#d6e6f2}
+  tbody th{background:#18252f}
+  .note{border-color:#2d4352}
+  svg text{fill:#e6e8ea}
+  svg .ax{stroke:#e6e8ea}
+  svg .dot{fill:#e6e8ea}
+  svg [stroke="#1d1d1d"]{stroke:#e6e8ea}
+  svg [fill="#1d1d1d"]{fill:#e6e8ea}
+  svg .gd{stroke:#9aa0a6}
+}
 @media print{html{background:#fff}.page{box-shadow:none;margin:0;max-width:none;padding:0 4mm}.topbar a{display:none}h2{break-after:avoid}figure,table{break-inside:avoid}}
 @page{size:A4;margin:16mm 14mm}
 </style>
@@ -280,7 +295,7 @@ $$\text{繼續生產：}\ \pi = TR - TVC - TFC \qquad \text{停工：}\ \pi = -T
   <text x="200" y="40" text-anchor="middle" class="zh">完全競爭</text>
   <path class="ax" d="M60 60V300H350"/><text x="44" y="318">O</text><text x="40" y="56">P、C</text><text x="356" y="304">Q</text>
   <path class="cv" d="M90 110Q200 330 310 110"/>
-  <path d="M130 270Q175 300 200 220L232 120" stroke="#1d1d1d" stroke-width="1.6" fill="none"/>
+  <path d="M125 262C150 290 180 270 200 220C212 188 222 152 232 120" stroke="#1d1d1d" stroke-width="1.6" fill="none"/>
   <line class="cv2" x1="60" y1="220" x2="320" y2="220"/>
   <path class="gd" d="M200 220V300"/><circle class="dot" cx="200" cy="220" r="4.5"/>
   <text x="314" y="112">LAC</text><text x="238" y="120">LMC</text><text x="232" y="242" class="small">d = P = AR = MR</text>
