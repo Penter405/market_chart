@@ -74,13 +74,37 @@ svg .clabel{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--card)
 .readout b{color:var(--ink)}
 .readout .v{display:inline-block;margin-right:10px;white-space:nowrap}
 .readout .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.hdr{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.hdr .grow{flex:1;min-width:260px}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;user-select:none;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 12px 6px 8px}
+.switch input{display:none}
+.switch .track{width:38px;height:22px;border-radius:999px;background:var(--axis);position:relative;transition:background .15s}
+.switch .track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked + .track{background:#1a9ad7}
+.switch input:checked + .track::after{left:19px}
+.toplink{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;background:var(--card)}
+body.book{--bg:#eef1f3;--card:#ffffff;--ink:#1d1d1d;--quiet:#5d6166;--grid:transparent;--axis:#1d1d1d;--border:#d5dde3;--chip:#f3f6f8;
+  --rev:#1a9ad7;--rev2:#1f5f8b;--cost:#1d1d1d;--cost2:#555b61;--cost3:#8a9096;--prod:#1a9ad7;--prod2:#1f5f8b;--util:#1a9ad7;--util2:#1f5f8b;--profit:#1f5f8b;--good:#1a9ad7;--bad:#e0574f;--accent:#1a9ad7}
+body.book svg text{font-family:"Times New Roman","Noto Serif TC","PMingLiU",serif}
+body.book svg .grid,body.book svg .tick{display:none}
+body.book svg .zero{stroke:#1d1d1d;stroke-dasharray:none;stroke-width:1.3}
+body.book svg .axis{stroke:#1d1d1d;stroke-width:1.3}
+body.book svg .clabel{fill:#1d1d1d;font-weight:400;font-size:13.5px}
+body.book svg .pt{font-size:12.5px}
+body.book svg .booklbl{fill:#1d1d1d;font-size:14px}
+body:not(.book) svg .booklbl{display:none}
+body.book svg .axt{display:none}
 .empty{color:var(--quiet);padding:40px;text-align:center;background:var(--card);border:1px dashed var(--border);border-radius:10px}
 </style>
 </head>
 <body>
-<header>
-  <h1>市場曲線比較器</h1>
-  <p>選市場、選曲線（總量 T／平均 A／邊際 M），把相關的圖疊在一起或上下對照。滑鼠移到圖上可讀出同一個 Q 的所有數值。</p>
+<header class="hdr">
+  <div class="grow">
+    <h1>市場曲線比較器</h1>
+    <p>選市場、選曲線（總量 T／平均 A／邊際 M），把相關的圖疊在一起或上下對照。滑鼠移到圖上可讀出同一個 Q 的所有數值。</p>
+  </div>
+  <label class="switch" title="改成課本的畫法：黑色座標軸、原點 O、藍色曲線、沒有格線與刻度"><input type="checkbox" id="book"><span class="track"></span>課本風格</label>
+  <a class="toplink" href="paper.html">講義：四大市場的定義與證明 →</a>
 </header>
 <div class="layout">
   <aside>
@@ -133,6 +157,7 @@ const state = {
   showPoints: true,
   showProfit: true,
   price: 6, shift: 0, fc: 10,
+  book: false,
 };
 
 const MARKETS = [
@@ -260,6 +285,28 @@ function xTitle(cs) {
   return 'Q（數量）';
 }
 
+/* ---------- book style labels ---------- */
+function yLetters(cs, panel) {
+  const out = [];
+  const add = v => { if (!out.includes(v)) out.push(v); };
+  for (const c of cs) {
+    if (c.panel !== panel) continue;
+    if (panel === 'T') add({ rev: 'TR', cost: 'TC', profit: 'π', prod: 'TP', util: 'TU' }[c.fam]);
+    else add({ rev: 'P、C', cost: 'P、C', prod: 'AP、MP', util: 'AU、MU' }[c.fam]);
+  }
+  return out.join('、');
+}
+function bookLabels(cs, mode, G) {
+  const fams = new Set(cs.map(c => c.fam));
+  const xl = fams.size === 1 && fams.has('prod') ? 'L' : 'Q';
+  let s = `<text class="booklbl" x="${G.l - 14}" y="${G.zeroY + 16}">O</text>`;
+  s += `<text class="booklbl" x="${G.W - G.r + 6}" y="${G.zeroY + 5}" ${mode === 'merge' ? 'dy="16" text-anchor="end"' : ''}>${xl}</text>`;
+  const left = mode === 'U' ? yLetters(cs, 'U') : yLetters(cs, 'T');
+  s += `<text class="booklbl" x="${G.l - 4}" y="${G.top - 8}">${left}</text>`;
+  if (mode === 'merge') { const right = yLetters(cs, 'U'); if (right) s += `<text class="booklbl" x="${G.W - G.r}" y="${G.top - 8}" text-anchor="end">${right}</text>`; }
+  return s;
+}
+
 /* ---------- drawing ---------- */
 let uid = 0;
 function panelSVG(m, cs, dom, mode, pts, mid) {
@@ -271,7 +318,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   const YT = dom.T ? mk(dom.T) : null, YU = dom.U ? mk(dom.U) : null;
   const primary = mode === 'U' ? dom.U : dom.T, Yp = mode === 'U' ? YU : YT;
   const yOf = c => c.panel === 'T' ? YT : YU;
-  const G = { X, YT, YU, l, r, t, b, W, H, top: t, bottom: H - b };
+  const G = { X, YT, YU, l, r, t, b, W, H, top: t, bottom: H - b, zeroY: Yp(0) };
 
   let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
   for (let v = primary.lo; v <= primary.hi + 1e-9; v += primary.step) {
@@ -295,6 +342,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   if (mode === 'merge') s += `<text class="axt" x="${W - r}" y="${t - 10}" text-anchor="end">右軸：每單位</text>`;
   s += `<text class="axt" x="${W - r}" y="${H - 6}" text-anchor="end">${xTitle(cs)}</text>`;
 
+  s += bookLabels(cs, mode, G);
   const ann = annotate(m, cs, pts, G, mode);
   s += `<g clip-path="url(#${id})">`;
   s += profitRect(m, cs, pts, G);
@@ -554,6 +602,7 @@ function buildControls() {
   });
 
   $('#layout').querySelectorAll('button').forEach(b => b.onclick = () => { state.layout = b.dataset.v; sync(); });
+  $('#book').onchange = e => { state.book = e.target.checked; try { localStorage.setItem('bookStyle', state.book ? '1' : '0'); } catch (_) {} sync(); };
   $('#pts').onchange = e => { state.showPoints = e.target.checked; sync(); };
   $('#prof').onchange = e => { state.showProfit = e.target.checked; sync(); };
   [['price', 'vPrice'], ['shift', 'vShift'], ['fc', 'vFc']].forEach(([k, v]) => {
@@ -564,6 +613,8 @@ function buildControls() {
 }
 
 function sync() {
+  document.body.classList.toggle('book', state.book);
+  $('#book').checked = state.book;
   document.querySelectorAll('#markets .chip').forEach(b => b.classList.toggle('on', state.markets.has(b.dataset.id)));
   document.querySelectorAll('#grid .cb').forEach(el => el.classList.toggle('on', state.curves.has(el.dataset.id)));
   document.querySelectorAll('#layout button').forEach(b => b.classList.toggle('on', b.dataset.v === state.layout));
@@ -573,6 +624,7 @@ function sync() {
   render();
 }
 
+try { state.book = localStorage.getItem('bookStyle') === '1'; } catch (_) {}
 buildControls();
 sync();
 </script>
