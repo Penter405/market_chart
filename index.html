@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>市場曲線比較器</title>
+<style>
+:root{
+  --bg:#f6f6f3;--card:#ffffff;--ink:#1f2328;--quiet:#6b7075;--grid:#ecece8;--axis:#a3a6a8;--border:#e2e2dd;--chip:#f0f0ec;
+  --rev:#2f6fde;--rev2:#7aa7f0;--cost:#d6453d;--cost2:#ea8a2e;--cost3:#9a7b5f;
+  --prod:#1f9d6b;--prod2:#59c49a;--util:#8b5cf6;--util2:#b69cfa;--profit:#c58a00;
+  --good:#1f9d6b;--bad:#d6453d;--accent:#2f6fde;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15171a;--card:#1e2125;--ink:#e8e9ea;--quiet:#9aa0a6;--grid:#2a2e33;--axis:#5f656b;--border:#2e3237;--chip:#272b30;
+  --rev:#6ea2ff;--rev2:#9fc1ff;--cost:#ff7b72;--cost2:#f0a85a;--cost3:#c2a58a;
+  --prod:#3fcf8e;--prod2:#86e0b6;--util:#b392ff;--util2:#d0bdff;--profit:#e3b341;
+  --good:#3fcf8e;--bad:#ff7b72;--accent:#6ea2ff;
+}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{padding:20px 24px 4px}
+h1{font-size:20px;margin:0 0 4px}
+header p{margin:0;color:var(--quiet);font-size:13px}
+.layout{display:grid;grid-template-columns:310px 1fr;gap:16px;padding:16px 24px 40px;align-items:start}
+@media(max-width:920px){.layout{grid-template-columns:1fr}}
+aside{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:920px){aside{position:static;max-height:none}}
+aside h3{font-size:12.5px;color:var(--quiet);font-weight:600;margin:14px 0 8px;letter-spacing:.02em}
+aside h3:first-child{margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.small{font-size:12px;padding:4px 9px}
+table.grid{border-collapse:collapse;width:100%}
+table.grid th,table.grid td{padding:3px 4px;text-align:center;font-size:12.5px}
+table.grid th{color:var(--quiet);font-weight:600;cursor:pointer;user-select:none}
+table.grid th.row{text-align:left;white-space:nowrap}
+table.grid th:hover{color:var(--ink)}
+.cb{display:inline-flex;align-items:center;gap:4px;cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:3px 6px;min-width:52px;justify-content:center;font-size:12.5px;background:var(--chip)}
+.cb.on{border-color:currentColor;font-weight:600}
+.cb input{display:none}
+.cb .sw{width:12px;height:3px;border-radius:2px;background:currentColor}
+.cb .sw.dash{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px)}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:13px;padding:6px 4px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+label.tg{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 0;cursor:pointer}
+.slider{margin:6px 0 10px}
+.slider .top{display:flex;justify-content:space-between;font-size:12.5px}
+.slider .top b{font-variant-numeric:tabular-nums}
+.slider input{width:100%}
+.hint{color:var(--quiet);font-size:12px;margin:6px 0 0;line-height:1.5}
+details{margin-top:12px;font-size:12.5px;color:var(--quiet)}
+details code{font-size:12px;color:var(--ink)}
+details p{margin:6px 0}
+#charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:16px}
+@media(max-width:520px){#charts{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px}
+.card h2{font-size:15px;margin:2px 0 2px}
+.card .sub{color:var(--quiet);font-size:12px;margin:0 0 6px}
+svg.chart{width:100%;height:auto;display:block;touch-action:none}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:var(--axis);stroke-width:1.2}
+svg .zero{stroke:var(--axis);stroke-width:1;stroke-dasharray:2 3}
+svg .tick{fill:var(--quiet);font-size:11px}
+svg .axt{fill:var(--quiet);font-size:11.5px}
+svg .guide{stroke:var(--quiet);stroke-width:1;stroke-dasharray:3 4;fill:none}
+svg .cursor{stroke:var(--ink);stroke-width:1;opacity:.35}
+svg .pt{fill:var(--ink);font-size:11.5px;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+svg .pt.strong{font-weight:700}
+svg .clabel{font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.readout{font-size:12.5px;color:var(--quiet);min-height:38px;padding:6px 2px 0;line-height:1.7;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink)}
+.readout .v{display:inline-block;margin-right:10px;white-space:nowrap}
+.readout .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.empty{color:var(--quiet);padding:40px;text-align:center;background:var(--card);border:1px dashed var(--border);border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>市場曲線比較器</h1>
+  <p>選市場、選曲線（總量 T／平均 A／邊際 M），把相關的圖疊在一起或上下對照。滑鼠移到圖上可讀出同一個 Q 的所有數值。</p>
+</header>
+<div class="layout">
+  <aside>
+    <h3>市場（可多選，並排比較）</h3>
+    <div id="markets" class="chips"></div>
+
+    <h3>曲線</h3>
+    <table class="grid" id="grid"></table>
+    <p class="hint">點列名（如「收益」）可整列切換，點欄名（總量／平均／邊際）可整欄切換。</p>
+
+    <h3>快速組合</h3>
+    <div id="presets" class="chips"></div>
+
+    <h3>版面</h3>
+    <div class="seg" id="layout">
+      <button data-v="split">上下分開</button>
+      <button data-v="merge">合併一張（雙 y 軸）</button>
+    </div>
+    <p class="hint">上下分開：上圖畫總量，下圖畫每單位（價格、平均、邊際），兩張共用同一條 Q 軸。</p>
+
+    <h3>標示</h3>
+    <label class="tg"><input type="checkbox" id="pts" checked> 關鍵點（MR = MC、歇業點、最高點…）</label>
+    <label class="tg"><input type="checkbox" id="prof" checked> 利潤／虧損區域 (P* − AC) × Q*</label>
+
+    <h3>參數</h3>
+    <div class="slider"><div class="top"><span>完全競爭的市場價格 P</span><b id="vPrice"></b></div><input type="range" id="price" min="1" max="12" step="0.1"></div>
+    <div class="slider"><div class="top"><span>其他市場的需求高低</span><b id="vShift"></b></div><input type="range" id="shift" min="-3" max="3" step="0.1"></div>
+    <div class="slider"><div class="top"><span>固定成本 FC</span><b id="vFc"></b></div><input type="range" id="fc" min="0" max="30" step="0.5"></div>
+
+    <details>
+      <summary>本工具使用的函數（示意用）</summary>
+      <p>成本：<code>TVC = 0.1Q³ − 1.2Q² + 6Q</code>，<code>TC = FC + TVC</code>，<code>MC = 0.3Q² − 2.4Q + 6</code>（勾勾形，Q = 4 最低），<code>AVC = 0.1Q² − 1.2Q + 6</code>（Q = 6 最低）。</p>
+      <p>需求：完全競爭 <code>P</code> 固定；獨占 <code>P = 12 − Q</code>；獨占性競爭 <code>P = 8 − 0.35Q</code>（較平）；寡占在 Q = 5、P = 7 拗折（上段斜率 0.3、下段 1.5）。「需求高低」把截距上下移。</p>
+      <p>生產（x 軸看成勞動 L）：<code>TP = −0.1L³ + 1.2L² + 2L</code>，<code>AP = −0.1L² + 1.2L + 2</code>，<code>MP = −0.3L² + 2.4L + 2</code>。刻意讓 MP 最高在 4、AP 最高在 6，正好對應 MC、AVC 的最低點，方便看「生產與成本是鏡像」。</p>
+      <p>效用：<code>TU = 10Q − 0.6Q²</code>，<code>AU = 10 − 0.6Q</code>，<code>MU = 10 − 1.2Q</code>。</p>
+      <p>不同類別的單位不同（元、產量、效用），合在一張圖時只比較形狀與位置。</p>
+    </details>
+  </aside>
+  <main id="charts"></main>
+</div>
+
+<script>
+const QMAX = 10;
+const $ = s => document.querySelector(s);
+
+const state = {
+  markets: new Set(['pc', 'mono']),
+  curves: new Set(['TR', 'TC', 'PI', 'AR', 'MR', 'AC', 'MC']),
+  layout: 'split',
+  showPoints: true,
+  showProfit: true,
+  price: 6, shift: 0, fc: 10,
+};
+
+const MARKETS = [
+  { id: 'pc', name: '完全競爭', sub: '價格接受者：AR = MR = P，水平線' },
+  { id: 'mcomp', name: '獨占性競爭', sub: '需求線負斜率、較平' },
+  { id: 'olig', name: '寡占', sub: '拗折需求線，MR 有斷層' },
+  { id: 'mono', name: '獨占', sub: '需求線負斜率、較陡' },
+];
+
+/* ---------- economics ---------- */
+const tvc = q => 0.1 * q ** 3 - 1.2 * q * q + 6 * q;
+const mc = q => 0.3 * q * q - 2.4 * q + 6;
+const avc = q => 0.1 * q * q - 1.2 * q + 6;
+const ac = q => avc(q) + state.fc / q;
+const tp = L => -0.1 * L ** 3 + 1.2 * L * L + 2 * L;
+const ap = L => -0.1 * L * L + 1.2 * L + 2;
+const mp = L => -0.3 * L * L + 2.4 * L + 2;
+const tu = q => 10 * q - 0.6 * q * q;
+const au = q => 10 - 0.6 * q;
+const mu = q => 10 - 1.2 * q;
+const MP_ZERO = (2.4 + Math.sqrt(2.4 * 2.4 + 4 * 0.3 * 2)) / 0.6;
+const MU_ZERO = 10 / 1.2;
+
+function makeMarket(id) {
+  const s = state.shift;
+  if (id === 'pc') { const P = state.price; return { ar: q => P, mr: q => P, tr: q => P * q }; }
+  if (id === 'mono') { const a = 12 + s, b = 1; return { ar: q => a - b * q, mr: q => a - 2 * b * q, tr: q => (a - b * q) * q }; }
+  if (id === 'mcomp') { const a = 8 + s, b = 0.35; return { ar: q => a - b * q, mr: q => a - 2 * b * q, tr: q => (a - b * q) * q }; }
+  const Pk = 7 + s, Qk = 5, b1 = 0.3, b2 = 1.5;
+  const ar = q => q <= Qk ? Pk + b1 * (Qk - q) : Pk - b2 * (q - Qk);
+  const mr = q => q <= Qk ? Pk + b1 * Qk - 2 * b1 * q : Pk + b2 * Qk - 2 * b2 * q;
+  return { ar, mr, tr: q => ar(q) * q, kink: Qk, mrUp: Pk + b1 * Qk - 2 * b1 * Qk, mrDown: Pk + b2 * Qk - 2 * b2 * Qk };
+}
+
+const CURVES = [
+  { id: 'TR', fam: 'rev', kind: 'T', panel: 'T', label: 'TR', name: '總收益', color: '--rev', dash: '', f: (m, q) => m.tr(q) },
+  { id: 'AR', fam: 'rev', kind: 'A', panel: 'U', label: 'AR = d', name: '平均收益（需求線）', color: '--rev', dash: '8 5', f: (m, q) => m.ar(q) },
+  { id: 'MR', fam: 'rev', kind: 'M', panel: 'U', label: 'MR', name: '邊際收益', color: '--rev2', dash: '', jump: true, f: (m, q) => m.mr(q) },
+  { id: 'TC', fam: 'cost', kind: 'T', panel: 'T', label: 'TC', name: '總成本', color: '--cost', dash: '', f: (m, q) => state.fc + tvc(q) },
+  { id: 'AC', fam: 'cost', kind: 'A', panel: 'U', label: 'AC', name: '平均成本', color: '--cost', dash: '8 5', from: 0.3, f: (m, q) => ac(q) },
+  { id: 'MC', fam: 'cost', kind: 'M', panel: 'U', label: 'MC', name: '邊際成本', color: '--cost', dash: '', f: (m, q) => mc(q) },
+  { id: 'TVC', fam: 'cost', kind: 'T', panel: 'T', label: 'TVC', name: '總變動成本', color: '--cost2', dash: '', f: (m, q) => tvc(q) },
+  { id: 'AVC', fam: 'cost', kind: 'A', panel: 'U', label: 'AVC', name: '平均變動成本', color: '--cost2', dash: '8 5', from: 0.05, f: (m, q) => avc(q) },
+  { id: 'TFC', fam: 'cost', kind: 'T', panel: 'T', label: 'TFC', name: '總固定成本', color: '--cost3', dash: '', f: () => state.fc },
+  { id: 'AFC', fam: 'cost', kind: 'A', panel: 'U', label: 'AFC', name: '平均固定成本', color: '--cost3', dash: '8 5', from: 0.3, f: (m, q) => state.fc / q },
+  { id: 'TP', fam: 'prod', kind: 'T', panel: 'T', label: 'TP', name: '總產量', color: '--prod', dash: '', f: (m, q) => tp(q) },
+  { id: 'AP', fam: 'prod', kind: 'A', panel: 'U', label: 'AP', name: '平均產量', color: '--prod', dash: '8 5', f: (m, q) => ap(q) },
+  { id: 'MP', fam: 'prod', kind: 'M', panel: 'U', label: 'MP', name: '邊際產量', color: '--prod2', dash: '', f: (m, q) => mp(q) },
+  { id: 'TU', fam: 'util', kind: 'T', panel: 'T', label: 'TU', name: '總效用', color: '--util', dash: '', f: (m, q) => tu(q) },
+  { id: 'AU', fam: 'util', kind: 'A', panel: 'U', label: 'AU', name: '平均效用', color: '--util', dash: '8 5', f: (m, q) => au(q) },
+  { id: 'MU', fam: 'util', kind: 'M', panel: 'U', label: 'MU', name: '邊際效用', color: '--util2', dash: '', f: (m, q) => mu(q) },
+  { id: 'PI', fam: 'profit', kind: 'T', panel: 'T', label: 'π = TR − TC', name: '總利潤', color: '--profit', dash: '', f: (m, q) => m.tr(q) - state.fc - tvc(q) },
+];
+const byId = Object.fromEntries(CURVES.map(c => [c.id, c]));
+
+const GRID = [
+  { name: '收益', ids: ['TR', 'AR', 'MR'] },
+  { name: '總成本', ids: ['TC', 'AC', 'MC'] },
+  { name: '變動成本', ids: ['TVC', 'AVC', null] },
+  { name: '固定成本', ids: ['TFC', 'AFC', null] },
+  { name: '產量', ids: ['TP', 'AP', 'MP'] },
+  { name: '效用', ids: ['TU', 'AU', 'MU'] },
+  { name: '利潤', ids: ['PI', null, null] },
+];
+
+const PRESETS = [
+  { name: '利潤最大 MR = MC', ids: ['TR', 'TC', 'PI', 'AR', 'MR', 'AC', 'MC'] },
+  { name: '短期成本全家', ids: ['TC', 'TVC', 'TFC', 'AC', 'AVC', 'AFC', 'MC'] },
+  { name: '歇業點', ids: ['AR', 'MR', 'AC', 'AVC', 'MC'] },
+  { name: 'TP／AP／MP', ids: ['TP', 'AP', 'MP'] },
+  { name: '生產 vs 成本鏡像', ids: ['TP', 'TVC', 'AP', 'MP', 'AVC', 'MC'] },
+  { name: 'TU／MU', ids: ['TU', 'AU', 'MU'] },
+  { name: '收益 TR／AR／MR', ids: ['TR', 'AR', 'MR'] },
+  { name: '全部清空', ids: [] },
+];
+
+/* ---------- key points ---------- */
+function scanCross(f, from, to, step = 0.005) { // + to − crossings
+  const out = []; let prev = f(from);
+  for (let q = from + step; q <= to + 1e-9; q += step) {
+    const v = f(q);
+    if (prev > 0 && v <= 0) out.push(q);
+    prev = v;
+  }
+  return out;
+}
+function keyPoints(m, id) {
+  const r = {};
+  const cr = scanCross(q => m.mr(q) - mc(q), 0.05, QMAX).filter(q => q > 3.99);
+  if (cr.length) {
+    r.qstar = cr[0];
+    r.pstar = m.ar(r.qstar);
+    r.shut = r.pstar < avc(r.qstar) - 1e-9;
+  }
+  if (id !== 'pc') { const z = scanCross(q => m.mr(q), 0.05, QMAX); if (z.length) r.trmax = z[0]; }
+  let best = 1e9, bq = null;
+  for (let q = 0.3; q <= QMAX; q += 0.005) { const v = ac(q); if (v < best) { best = v; bq = q; } }
+  r.acmin = bq;
+  return r;
+}
+
+/* ---------- helpers ---------- */
+function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)); const r = x / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * p; }
+function nice(lo, hi) { const step = niceStep((hi - lo) / 6 || 1); return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step }; }
+function domain(cs, mks, panel) {
+  let lo = 0, hi = 1;
+  for (const m of mks) for (const c of cs) {
+    const start = panel === 'U' && c.kind === 'A' && c.fam === 'cost' ? 0.8 : (c.from || 0);
+    for (let q = start; q <= QMAX + 1e-9; q += 0.1) {
+      const v = c.f(m, q); if (isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    }
+  }
+  if (panel === 'U') { hi = Math.min(hi, 20); lo = Math.max(lo, -8); }
+  else { hi = Math.min(hi, 140); lo = Math.max(lo, -60); }
+  const pad = (hi - lo) * 0.06;
+  return nice(lo < 0 ? lo - pad : 0, hi + pad);
+}
+const fmt = v => Math.abs(v) >= 100 || Number.isInteger(v) ? String(Math.round(v)) : v.toFixed(1);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function xTitle(cs) {
+  const fams = new Set(cs.map(c => c.fam));
+  if (fams.size === 1 && fams.has('prod')) return 'L（勞動投入量）';
+  if (fams.size === 1 && fams.has('util')) return 'Q（消費量）';
+  if (fams.has('prod') && fams.size > 1) return 'Q（產量）／L（勞動）';
+  return 'Q（數量）';
+}
+
+/* ---------- drawing ---------- */
+let uid = 0;
+function panelSVG(m, cs, dom, mode, pts, mid) {
+  const W = 640, H = mode === 'merge' ? 390 : 280;
+  const l = 52, r = mode === 'merge' ? 52 : 18, t = 26, b = 44;
+  const id = 'clip' + (++uid);
+  const X = q => l + q / QMAX * (W - l - r);
+  const mk = d => v => t + (d.hi - v) / (d.hi - d.lo) * (H - t - b);
+  const YT = dom.T ? mk(dom.T) : null, YU = dom.U ? mk(dom.U) : null;
+  const primary = mode === 'U' ? dom.U : dom.T, Yp = mode === 'U' ? YU : YT;
+  const yOf = c => c.panel === 'T' ? YT : YU;
+  const G = { X, YT, YU, l, r, t, b, W, H, top: t, bottom: H - b };
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
+  for (let v = primary.lo; v <= primary.hi + 1e-9; v += primary.step) {
+    const y = Yp(v);
+    s += `<line class="grid" x1="${l}" x2="${W - r}" y1="${y}" y2="${y}"/><text class="tick" x="${l - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  if (mode === 'merge' && dom.U) for (let v = dom.U.lo; v <= dom.U.hi + 1e-9; v += dom.U.step) {
+    s += `<text class="tick" x="${W - r + 6}" y="${YU(v) + 4}">${fmt(v)}</text>`;
+  }
+  for (let q = 0; q <= QMAX; q++) {
+    const x = X(q);
+    s += `<line class="grid" x1="${x}" x2="${x}" y1="${t}" y2="${H - b}"/>`;
+    if (q % 2 === 0) s += `<text class="tick" x="${x}" y="${H - b + 15}" text-anchor="middle">${q}</text>`;
+  }
+  if (primary.lo < 0) s += `<line class="zero" x1="${l}" x2="${W - r}" y1="${Yp(0)}" y2="${Yp(0)}"/>`;
+  if (mode === 'merge' && dom.U && dom.U.lo < 0) s += `<line class="zero" x1="${l}" x2="${W - r}" y1="${YU(0)}" y2="${YU(0)}"/>`;
+  s += `<line class="axis" x1="${l}" x2="${l}" y1="${t}" y2="${H - b}"/><line class="axis" x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}"/>`;
+  if (mode === 'merge') s += `<line class="axis" x1="${W - r}" x2="${W - r}" y1="${t}" y2="${H - b}"/>`;
+  const leftTitle = mode === 'U' ? '每單位（價格・平均・邊際）' : (mode === 'merge' ? '左軸：總量' : '總量');
+  s += `<text class="axt" x="${l}" y="${t - 10}">${leftTitle}</text>`;
+  if (mode === 'merge') s += `<text class="axt" x="${W - r}" y="${t - 10}" text-anchor="end">右軸：每單位</text>`;
+  s += `<text class="axt" x="${W - r}" y="${H - 6}" text-anchor="end">${xTitle(cs)}</text>`;
+
+  const ann = annotate(m, cs, pts, G, mode);
+  s += `<g clip-path="url(#${id})">`;
+  s += profitRect(m, cs, pts, G);
+  s += ann.under;
+  const labels = [];
+  for (const c of cs) {
+    const Y = yOf(c), d = c.panel === 'T' ? dom.T : dom.U, span = d.hi - d.lo;
+    let path = '', pen = false, prev = null, last = null;
+    for (let q = c.from || 0; q <= QMAX + 1e-9; q += 0.02) {
+      let v = c.f(m, q);
+      if (!isFinite(v)) { pen = false; continue; }
+      if (prev !== null && c.jump && Math.abs(v - prev) > span * 0.08) pen = false;
+      prev = v;
+      v = Math.max(d.lo - span, Math.min(d.hi + span, v));
+      path += (pen ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(v).toFixed(1);
+      pen = true;
+      if (v >= d.lo && v <= d.hi) last = { x: X(q), y: Y(v) };
+    }
+    s += `<path d="${path}" fill="none" stroke="var(${c.color})" stroke-width="${c.kind === 'T' ? 2.6 : 2.1}" stroke-dasharray="${c.dash}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (last) labels.push({ text: c.label, x: last.x, y: last.y, color: c.color });
+  }
+  s += ann.over + '</g>';
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < labels.length; i++) {
+    let y = Math.max(labels[i].y - 6, t + 10);
+    if (i > 0 && y - labels[i - 1].ly < 14) y = labels[i - 1].ly + 14;
+    labels[i].ly = Math.min(y, H - b - 4);
+    s += `<text class="clabel" x="${Math.max(labels[i].x - 4, l + 40)}" y="${labels[i].ly}" text-anchor="end" fill="var(${labels[i].color})">${esc(labels[i].text)}</text>`;
+  }
+  s += ann.labels;
+  s += `<line class="cursor" x1="0" x2="0" y1="${t}" y2="${H - b}" style="display:none"/></svg>`;
+
+  const holder = document.createElement('div');
+  holder.innerHTML = s;
+  const el = holder.firstChild;
+  const cur = el.querySelector('.cursor');
+  return {
+    el,
+    qAt(e) {
+      const pt = el.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(el.getScreenCTM().inverse());
+      const q = (p.x - l) / (W - l - r) * QMAX;
+      return q >= 0 && q <= QMAX ? q : null;
+    },
+    cursor(q) {
+      if (q == null) { cur.style.display = 'none'; return; }
+      cur.setAttribute('x1', X(q)); cur.setAttribute('x2', X(q)); cur.style.display = '';
+    },
+  };
+}
+
+function profitRect(m, cs, pts, G) {
+  const has = i => cs.some(c => c.id === i);
+  if (!state.showProfit || !G.YU || !pts.qstar || pts.shut || !has('AR') || !has('AC')) return '';
+  const q = pts.qstar, p = pts.pstar, a = ac(q);
+  const y1 = G.YU(Math.max(p, a)), y2 = G.YU(Math.min(p, a));
+  const good = p >= a;
+  const col = good ? 'var(--good)' : 'var(--bad)';
+  return `<rect x="${G.l}" y="${y1}" width="${G.X(q) - G.l}" height="${Math.max(0, y2 - y1)}" fill="${col}" fill-opacity="0.16"/>` +
+    `<text class="pt" x="${(G.l + G.X(q)) / 2}" y="${(y1 + y2) / 2 + 4}" text-anchor="middle">${good ? '經濟利潤' : '經濟損失'}</text>`;
+}
+
+function annotate(m, cs, pts, G, mode) {
+  const out = { under: '', over: '', labels: '' };
+  if (!state.showPoints) return out;
+  const has = i => cs.some(c => c.id === i);
+  const { X, YT, YU } = G;
+  const dot = (x, y, col = 'var(--ink)', r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="var(--card)" stroke-width="1.5"/>`;
+  const txt = (x, y, s, anchor = 'start', cls = 'pt') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${anchor}">${esc(s)}</text>`;
+  const vline = q => `<line class="guide" x1="${X(q)}" x2="${X(q)}" y1="${G.top}" y2="${G.bottom}"/>`;
+  const qs = pts.qstar;
+  const isPC = m.id === 'pc';
+  let qGuide = false;
+
+  if (YU) {
+    if (has('MR') && has('MC') && qs) {
+      qGuide = true;
+      const y = YU(mc(qs));
+      out.over += dot(X(qs), y);
+      out.labels += txt(X(qs) + 8, y + 15, 'MR = MC');
+      if (has('AR')) {
+        const yp = YU(pts.pstar);
+        out.under += `<line class="guide" x1="${G.l}" x2="${X(qs)}" y1="${yp}" y2="${yp}"/>`;
+        out.over += dot(X(qs), yp);
+        out.labels += txt(G.l + 4, yp - 6, 'P*', 'start', 'pt strong');
+        if (pts.shut) out.labels += txt(X(qs) + 8, yp - 8, 'P < AVC：停工');
+      }
+    }
+    if (has('AVC')) {
+      const y = YU(avc(6));
+      out.over += dot(X(6), y, 'var(--cost2)');
+      out.labels += txt(X(6), y + 18, isPC && has('MC') ? '歇業點（AVC 最低）' : 'AVC 最低', 'middle');
+    }
+    if (has('AC') && pts.acmin) {
+      const y = YU(ac(pts.acmin));
+      out.over += dot(X(pts.acmin), y, 'var(--cost)');
+      out.labels += txt(X(pts.acmin) + 8, y - 8, isPC && has('MC') ? '損益兩平（AC 最低）' : 'AC 最低');
+    }
+    if (has('MC') && !has('MR')) {
+      out.over += dot(X(4), YU(mc(4)), 'var(--cost)');
+      out.labels += txt(X(4), YU(mc(4)) + 18, 'MC 最低', 'middle');
+    }
+    if (m.kink && has('MR')) {
+      const k = m.kink;
+      out.over += `<line x1="${X(k)}" x2="${X(k)}" y1="${YU(m.mrUp)}" y2="${YU(m.mrDown)}" stroke="var(--rev2)" stroke-width="2" stroke-dasharray="3 3"/>`;
+      out.labels += txt(X(k) - 8, (YU(m.mrUp) + YU(m.mrDown)) / 2, 'MR 斷層', 'end');
+    }
+    if (pts.trmax && has('MR')) {
+      out.over += dot(X(pts.trmax), YU(0), 'var(--rev2)');
+      out.labels += txt(X(pts.trmax) + 6, YU(0) - 7, 'MR = 0');
+    }
+    if (has('AP') && has('MP')) {
+      out.over += dot(X(6), YU(ap(6)), 'var(--prod)');
+      out.labels += txt(X(6) + 8, YU(ap(6)) - 8, 'AP 最高（MP = AP）');
+    }
+    if (has('MP')) {
+      out.over += dot(X(4), YU(mp(4)), 'var(--prod2)') + dot(X(MP_ZERO), YU(0), 'var(--prod2)');
+      out.labels += txt(X(4), YU(mp(4)) - 9, 'MP 最高', 'middle') + txt(X(MP_ZERO) - 6, YU(0) + 16, 'MP = 0', 'end');
+    }
+    if (has('MU')) {
+      out.over += dot(X(MU_ZERO), YU(0), 'var(--util2)');
+      out.labels += txt(X(MU_ZERO) - 6, YU(0) + 16, 'MU = 0', 'end');
+    }
+  }
+  if (YT) {
+    if (qs && (has('PI') || (has('TR') && has('TC')))) {
+      qGuide = true;
+      if (has('PI')) {
+        const v = m.tr(qs) - state.fc - tvc(qs);
+        out.over += dot(X(qs), YT(v), 'var(--profit)');
+        out.labels += txt(X(qs) + 8, YT(v) + 15, 'π 最大');
+      }
+      if (has('TR') && has('TC')) {
+        const y1 = YT(m.tr(qs)), y2 = YT(state.fc + tvc(qs));
+        out.over += `<line x1="${X(qs)}" x2="${X(qs)}" y1="${y1}" y2="${y2}" stroke="var(--profit)" stroke-width="4" stroke-linecap="round" opacity=".8"/>`;
+        out.labels += txt(X(qs) - 8, (y1 + y2) / 2 + 4, 'TR − TC', 'end');
+      }
+    }
+    if (pts.trmax && has('TR')) {
+      out.over += dot(X(pts.trmax), YT(m.tr(pts.trmax)), 'var(--rev)');
+      out.labels += txt(X(pts.trmax), YT(m.tr(pts.trmax)) - 9, 'TR 最大', 'middle');
+    }
+    if (has('TP')) {
+      out.over += dot(X(4), YT(tp(4)), 'var(--prod)') + dot(X(MP_ZERO), YT(tp(MP_ZERO)), 'var(--prod)');
+      out.labels += txt(X(4) + 8, YT(tp(4)) + 14, '反曲點（MP 最高）') + txt(X(MP_ZERO), YT(tp(MP_ZERO)) - 9, 'TP 最高（MP = 0）', 'middle');
+    }
+    if (has('TU')) {
+      out.over += dot(X(MU_ZERO), YT(tu(MU_ZERO)), 'var(--util)');
+      out.labels += txt(X(MU_ZERO), YT(tu(MU_ZERO)) - 9, 'TU 最高（MU = 0）', 'middle');
+    }
+    if (has('TVC') && !has('TP')) {
+      out.over += dot(X(4), YT(tvc(4)), 'var(--cost2)');
+      out.labels += txt(X(4) - 8, YT(tvc(4)) - 8, '反曲點（MC 最低）', 'end');
+    }
+  }
+  if (qGuide) {
+    out.under += vline(qs);
+    out.labels += txt(X(qs), G.bottom + 30, 'Q*', 'middle', 'pt strong');
+  }
+  return out;
+}
+
+function readText(m, cs, q) {
+  const parts = cs.map(c => {
+    const v = c.f(m, q);
+    return `<span class="v"><span class="dot" style="background:var(${c.color})"></span>${esc(c.label.split(' ')[0])} <b>${isFinite(v) ? v.toFixed(2) : '—'}</b></span>`;
+  });
+  return `<span class="v">Q = <b>${q.toFixed(2)}</b></span>` + parts.join('');
+}
+
+function card(mk, tot, uni, domT, domU) {
+  const el = document.createElement('section');
+  el.className = 'card';
+  const pts = keyPoints(mk, mk.id);
+  let sub = mk.sub;
+  if (pts.qstar && (tot.length + uni.length)) sub += `｜Q* ≈ ${pts.qstar.toFixed(2)}，P* ≈ ${pts.pstar.toFixed(2)}${pts.shut ? '（P 低於 AVC，停工）' : ''}`;
+  el.innerHTML = `<h2>${mk.name}</h2><p class="sub">${esc(sub)}</p><div class="panels"></div><div class="readout">把滑鼠移到圖上，讀出同一個 Q 的所有數值</div>`;
+  const panels = el.querySelector('.panels');
+  const svgs = [];
+  if (state.layout === 'merge') svgs.push(panelSVG(mk, [...tot, ...uni], { T: domT || nice(0, 1), U: domU }, 'merge', pts));
+  else {
+    if (tot.length) svgs.push(panelSVG(mk, tot, { T: domT }, 'T', pts));
+    if (uni.length) svgs.push(panelSVG(mk, uni, { U: domU }, 'U', pts));
+  }
+  svgs.forEach(s => panels.appendChild(s.el));
+  const readout = el.querySelector('.readout');
+  const all = [...tot, ...uni];
+  const move = (s, e) => {
+    const q = s.qAt(e.touches ? e.touches[0] : e);
+    if (q == null) return;
+    svgs.forEach(t => t.cursor(q));
+    readout.innerHTML = readText(mk, all, q);
+  };
+  svgs.forEach(s => {
+    s.el.addEventListener('mousemove', e => move(s, e));
+    s.el.addEventListener('touchmove', e => move(s, e), { passive: true });
+    s.el.addEventListener('mouseleave', () => svgs.forEach(t => t.cursor(null)));
+  });
+  return el;
+}
+
+function render() {
+  const wrap = $('#charts');
+  wrap.innerHTML = '';
+  const ms = MARKETS.filter(m => state.markets.has(m.id)).map(m => ({ ...m, ...makeMarket(m.id) }));
+  const vis = CURVES.filter(c => state.curves.has(c.id));
+  if (!ms.length) { wrap.innerHTML = '<p class="empty">請至少選一個市場。</p>'; return; }
+  if (!vis.length) { wrap.innerHTML = '<p class="empty">請在左邊勾選要畫的曲線，或按一個快速組合。</p>'; return; }
+  const tot = vis.filter(c => c.panel === 'T'), uni = vis.filter(c => c.panel === 'U');
+  const domT = tot.length ? domain(tot, ms, 'T') : null;
+  const domU = uni.length ? domain(uni, ms, 'U') : null;
+  ms.forEach(m => wrap.appendChild(card(m, tot, uni, domT, domU)));
+}
+
+/* ---------- controls ---------- */
+function buildControls() {
+  const mEl = $('#markets');
+  MARKETS.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = m.name; b.dataset.id = m.id;
+    b.onclick = () => { state.markets.has(m.id) ? state.markets.delete(m.id) : state.markets.add(m.id); sync(); };
+    mEl.appendChild(b);
+  });
+
+  const g = $('#grid');
+  let h = '<tr><th></th><th data-col="0">總量 T</th><th data-col="1">平均 A</th><th data-col="2">邊際 M</th></tr>';
+  GRID.forEach((row, ri) => {
+    h += `<tr><th class="row" data-row="${ri}">${row.name}</th>`;
+    row.ids.forEach(id => {
+      if (!id) { h += '<td></td>'; return; }
+      const c = byId[id];
+      h += `<td><label class="cb" data-id="${id}" style="color:var(${c.color})" title="${c.name}"><input type="checkbox"><span class="sw ${c.dash ? 'dash' : ''}"></span>${id === 'PI' ? 'π' : id}</label></td>`;
+    });
+    h += '</tr>';
+  });
+  g.innerHTML = h;
+  g.querySelectorAll('.cb').forEach(el => el.onclick = e => {
+    e.preventDefault();
+    const id = el.dataset.id;
+    state.curves.has(id) ? state.curves.delete(id) : state.curves.add(id);
+    sync();
+  });
+  const toggleSet = ids => {
+    const allOn = ids.every(i => state.curves.has(i));
+    ids.forEach(i => allOn ? state.curves.delete(i) : state.curves.add(i));
+    sync();
+  };
+  g.querySelectorAll('th[data-row]').forEach(th => th.onclick = () => toggleSet(GRID[+th.dataset.row].ids.filter(Boolean)));
+  g.querySelectorAll('th[data-col]').forEach(th => th.onclick = () => toggleSet(GRID.map(r => r.ids[+th.dataset.col]).filter(Boolean)));
+
+  const p = $('#presets');
+  PRESETS.forEach(pr => {
+    const b = document.createElement('button');
+    b.className = 'chip small'; b.textContent = pr.name;
+    b.onclick = () => { state.curves = new Set(pr.ids); sync(); };
+    p.appendChild(b);
+  });
+
+  $('#layout').querySelectorAll('button').forEach(b => b.onclick = () => { state.layout = b.dataset.v; sync(); });
+  $('#pts').onchange = e => { state.showPoints = e.target.checked; sync(); };
+  $('#prof').onchange = e => { state.showProfit = e.target.checked; sync(); };
+  [['price', 'vPrice'], ['shift', 'vShift'], ['fc', 'vFc']].forEach(([k, v]) => {
+    const inp = $('#' + k);
+    inp.value = state[k];
+    inp.oninput = () => { state[k] = +inp.value; sync(); };
+  });
+}
+
+function sync() {
+  document.querySelectorAll('#markets .chip').forEach(b => b.classList.toggle('on', state.markets.has(b.dataset.id)));
+  document.querySelectorAll('#grid .cb').forEach(el => el.classList.toggle('on', state.curves.has(el.dataset.id)));
+  document.querySelectorAll('#layout button').forEach(b => b.classList.toggle('on', b.dataset.v === state.layout));
+  $('#vPrice').textContent = state.price.toFixed(1);
+  $('#vShift').textContent = (state.shift > 0 ? '+' : '') + state.shift.toFixed(1);
+  $('#vFc').textContent = state.fc.toFixed(1);
+  render();
+}
+
+buildControls();
+sync();
+</script>
+</body>
+</html>
