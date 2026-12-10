@@ -115,11 +115,15 @@ $$\pi = TR - TC, \qquad E_d = \left| \frac{\Delta Q / Q}{\Delta P / P} \right|$$
 <ul>
 <li><b>經濟利潤 π</b>：成本 TC 已經包含機會成本（老闆自己的薪水、資金的利息），所以 π = 0 叫「正常利潤」。</li>
 <li><b>消費者剩餘 CS</b>：消費者願意付的最高價格減去實際付的價格，加總所有單位。</li>
-<li><b>生產者剩餘 PS</b>：價格減去生產那一單位的邊際成本 MC，加總所有單位。</li>
+<li><b>生產者剩餘 PS</b>：價格 P* 減去供給線 S 的高度（生產者心中要求的最低價格），從 Q = 0 加總到成交量 Q*。在圖上就是 P* 以下、S 線以上的面積（課本的 BP*E）。</li>
 <li><b>社會福利</b>：CS + PS。</li>
 <li><b>資源配置效率</b>：最後一單位對社會的價值，剛好等於生產它的成本。</li>
 <li><b>生產效率</b>：以最低的平均成本（LAC 最低點）生產。</li>
 </ul>
+<div class="note"><span class="tag">補充</span><b>PS 為什麼可以用 MC 線來算？</b>完全競爭廠商的供給線就是 AVC 最低點以上的 MC 線（第四部分證明 5），所以「S 的高度」在那一段就等於 MC。若用整條 MC 線（含最低點左邊往下凹的那段）來圍，形狀不同，但面積剛好相等：
+$$\text{用 S 圍：}\ P^*Q^* - \left[TVC(Q_b) + \left(TVC(Q^*) - TVC(Q_b)\right)\right] = P^*Q^* - TVC(Q^*)$$
+$$\text{用 MC 圍：}\ P^*Q^* - \sum MC = P^*Q^* - TVC(Q^*)$$
+其中 Q<sub>b</sub> 是歇業點的產量，歇業價格 × Q<sub>b</sub> = AVC × Q<sub>b</sub> = TVC(Q<sub>b</sub>)。兩種算法都等於 TR − TVC，但<b>作圖時照課本用 S 線圍</b>。市場的供給線是許多廠商加總，畫成一條從縱軸往右上升的線，沒有往下凹的那段。</div>
 <h3>4. 本講義自己加的代號：MB</h3>
 <p>課本沒有用到 MB，這是本講義為了證明「P = MC 時社會福利最大」才引進的代號。</p>
 <ul>
@@ -345,7 +349,7 @@ $$\text{繼續生產：}\ \pi = TR - TVC - TFC \qquad \text{停工：}\ \pi = -T
 <div class="note"><span class="tag">小證明</span>為什麼多交易一單位，社會福利剛好增加 MB − MC？設這一單位以價格 P 成交：
 <ol>
 <li><b>消費者</b>：願意付 MB，實際付 P，消費者剩餘增加 MB − P（依 CS 的定義）。</li>
-<li><b>生產者</b>：收到 P，生產這一單位要花 MC，生產者剩餘增加 P − MC（依 PS 的定義）。</li>
+<li><b>生產者</b>：收到 P，而心中要求的最低價格是供給線 S 在這一單位的高度。完全競爭的供給線就是 MC 線，所以 S 的高度 = MC，生產者剩餘增加 P − MC（依 PS 的定義）。</li>
 <li><b>兩者相加</b>：</li>
 </ol>
 $$\Delta(CS + PS) = (MB - P) + (P - MC) = MB - MC$$
@@ -357,29 +361,29 @@ P 在兩邊一加一減剛好消掉。價格只決定這塊好處怎麼分給買
 <svg viewBox="0 0 760 400" role="img" aria-label="P = MC 與 P* 高於 MC 的社會福利比較">
   <text x="200" y="40" text-anchor="middle" class="zh">原本：P = MC（完全競爭）</text>
   <polygon points="60,90 204,198 60,198" fill="#1a9ad7" fill-opacity=".16"/>
-  <path d="M60 198H204C186 207 168 216 150 225C135 233 120 240 100 240C88 240 75 228 60 200Z" fill="#7cc4a4" fill-opacity=".28"/>
+  <path d="M60 198H204C186 207 168 216 150 225C120 238 90 250 60 262Z" fill="#7cc4a4" fill-opacity=".28"/>
   <path class="ax" d="M60 60V320H360"/><text x="44" y="338">O</text><text x="52" y="56">P</text><text x="366" y="324">Q</text>
   <line class="cv" x1="60" y1="90" x2="340" y2="300"/>
-  <path d="M60 200C75 228 88 240 100 240C120 240 135 233 150 225C168 216 186 207 204 198C240 180 280 140 310 110" stroke="#1d1d1d" stroke-width="1.8" fill="none"/>
+  <path d="M60 262C90 250 120 238 150 225C168 216 186 207 204 198C240 180 280 140 310 110" stroke="#1d1d1d" stroke-width="1.8" fill="none"/>
   <path class="gd" d="M204 198V320"/><circle class="dot" cx="204" cy="198" r="4.5"/>
-  <text x="96" y="178">CS</text><text x="112" y="222">PS</text><text x="344" y="300">D</text><text x="316" y="110">MC</text>
+  <text x="96" y="178">CS</text><text x="92" y="228">PS</text><text x="344" y="300">D</text><text x="316" y="110">S = MC</text>
   <text x="48" y="202" text-anchor="end">P</text><text x="204" y="338" text-anchor="middle">Q</text>
   <text x="200" y="364" text-anchor="middle" class="zh small">社會福利 = CS + PS，最大</text>
   <text x="580" y="40" text-anchor="middle" class="zh">現在：P* 高於 MC（獨占等）</text>
   <polygon points="430,90 520,157.5 430,157.5" fill="#1a9ad7" fill-opacity=".16"/>
-  <path d="M430 157.5H520V225C505 233 490 240 470 240C458 240 445 228 430 200Z" fill="#7cc4a4" fill-opacity=".28"/>
+  <path d="M430 157.5H520V225C490 238 460 250 430 262Z" fill="#7cc4a4" fill-opacity=".28"/>
   <path d="M520 157.5L574 198C556 207 538 216 520 225Z" fill="#e0574f" fill-opacity=".35" stroke="#c0392b" stroke-width="1.2"/>
   <path class="ax" d="M430 60V320H730"/><text x="414" y="338">O</text><text x="422" y="56">P</text><text x="736" y="324">Q</text>
   <line class="cv" x1="430" y1="90" x2="710" y2="300"/>
   <line x1="430" y1="90" x2="583.3" y2="320" stroke="#1f5f8b" stroke-width="1.6" stroke-dasharray="6 4"/>
-  <path d="M430 200C445 228 458 240 470 240C490 240 505 233 520 225C538 216 556 207 574 198C610 180 650 140 680 110" stroke="#1d1d1d" stroke-width="1.8" fill="none"/>
+  <path d="M430 262C460 250 490 238 520 225C538 216 556 207 574 198C610 180 650 140 680 110" stroke="#1d1d1d" stroke-width="1.8" fill="none"/>
   <path class="gd" d="M520 157.5V320M574 198H430M574 198V320"/>
   <circle class="dot" cx="520" cy="157.5" r="4.5"/><circle cx="574" cy="198" r="3.5" fill="#7a7f84"/><circle class="dot" cx="520" cy="225" r="3.5"/>
-  <text x="435" y="146" class="small">CS</text><text x="452" y="218">PS</text><text x="714" y="300">D</text><text x="686" y="110">MC</text><text x="590" y="314" class="small">MR</text>
+  <text x="435" y="146" class="small">CS</text><text x="452" y="212">PS</text><text x="714" y="300">D</text><text x="748" y="98" text-anchor="end">MC（原本的 S）</text><text x="590" y="314" class="small">MR</text>
   <text x="418" y="162" text-anchor="end">P*</text><text x="418" y="202" text-anchor="end" fill="#7a7f84">P</text>
   <text x="516" y="338" text-anchor="end">Q*</text><text x="578" y="338" fill="#7a7f84">Q</text>
   <text x="580" y="364" text-anchor="middle" class="zh small">社會福利 = CS + PS，少了紅色那塊</text>
-  <g class="zh small"><rect x="60" y="380" width="13" height="13" fill="#1a9ad7" fill-opacity=".35"/><text x="80" y="391">CS 消費者剩餘</text><rect x="220" y="380" width="13" height="13" fill="#7cc4a4" fill-opacity=".55"/><text x="240" y="391">PS 生產者剩餘</text><rect x="380" y="380" width="13" height="13" fill="#e0574f" fill-opacity=".5"/><text x="400" y="391">無謂損失：Q* 到 Q 之間沒被生產的剩餘</text></g>
+  <g class="zh small"><rect x="60" y="380" width="13" height="13" fill="#1a9ad7" fill-opacity=".35"/><text x="80" y="391">CS 消費者剩餘</text><rect x="220" y="380" width="13" height="13" fill="#7cc4a4" fill-opacity=".55"/><text x="240" y="391">PS 生產者剩餘（P 與 S 之間）</text><rect x="478" y="380" width="13" height="13" fill="#e0574f" fill-opacity=".5"/><text x="498" y="391">無謂損失：Q* 到 Q 之間沒被生產的剩餘</text></g>
 </svg>
 <figcaption>圖 6　原本 P = MC 與現在 P* 高於 MC 的社會福利比較</figcaption>
 </figure>

@@ -128,6 +128,8 @@ body.book svg .xb.neg{display:none}
     <h3>標示</h3>
     <label class="tg"><input type="checkbox" id="pts" checked> 關鍵點（MR = MC、歇業點、最高點…）</label>
     <label class="tg"><input type="checkbox" id="prof" checked> 利潤／虧損區域 (P* − AC) × Q*</label>
+    <label class="tg"><input type="checkbox" id="surp"> 剩餘：CS、PS、無謂損失</label>
+    <p class="hint">PS 照課本：P* 以下、供給線 S 以上。完全競爭的 S 是 AVC 最低點以上的 MC，最低點以下用歇業價格那條水平線；其他市場沒有供給線，用 MC 圍（面積同樣等於 TR − TVC）。CS 與無謂損失只畫在需求線負斜率的市場。</p>
 
     <h3>參數</h3>
     <div class="slider"><div class="top"><span>完全競爭的市場價格 P</span><b id="vPrice"></b></div><input type="range" id="price" min="1" max="12" step="0.1"></div>
@@ -158,6 +160,7 @@ const state = {
   showProfit: true,
   price: 6, shift: 0, fc: 10,
   book: false,
+  showSurplus: false,
 };
 
 const MARKETS = [
@@ -446,6 +449,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
   const ann = state.book ? annotateBook(m, cs, pts, G, mode) : annotate(m, cs, pts, G, mode);
   s += `<g clip-path="url(#${id})">`;
   s += profitRect(m, cs, pts, G);
+  s += surplus(m, cs, pts, G);
   s += ann.under;
   const labels = [];
   for (const c of cs) {
@@ -497,6 +501,7 @@ function panelSVG(m, cs, dom, mode, pts, mid) {
 
 function profitRect(m, cs, pts, G) {
   const has = i => cs.some(c => c.id === i);
+  if (state.showSurplus) return '';
   if (!state.showProfit || !G.YU || !pts.qstar || pts.shut || !has('AR') || !has('AC')) return '';
   const q = pts.qstar, p = pts.pstar, a = ac(q);
   const y1 = G.YU(Math.max(p, a)), y2 = G.YU(Math.min(p, a));
@@ -504,6 +509,40 @@ function profitRect(m, cs, pts, G) {
   const col = good ? 'var(--good)' : 'var(--bad)';
   return `<rect x="${G.l}" y="${y1}" width="${G.X(q) - G.l}" height="${Math.max(0, y2 - y1)}" fill="${col}" fill-opacity="0.16"/>` +
     `<text class="pt" x="${(G.l + G.X(q)) / 2}" y="${(y1 + y2) / 2 + 4}" text-anchor="middle">${good ? '經濟利潤' : '經濟損失'}</text>`;
+}
+
+function surplus(m, cs, pts, G) {
+  const has = i => cs.some(c => c.id === i);
+  const qs = pts.qstar;
+  if (!state.showSurplus || !G.YU || !qs || pts.shut || !has('MC')) return '';
+  const { X, YU } = G, P = pts.pstar, isPC = m.id === 'pc';
+  const pt = (q, v) => `${X(q).toFixed(1)},${YU(v).toFixed(1)}`;
+  const curve = (f, a, b) => { const out = []; const n = 60; for (let i = 0; i <= n; i++) { const q = a + (b - a) * i / n; out.push(pt(q, f(q))); } return out; };
+  let s = '';
+  // PS
+  let ps;
+  if (isPC) {
+    const qb = 6, pb = avc(6);
+    ps = [pt(0, P), pt(qs, P), ...curve(mc, qs, qb), pt(qb, pb), pt(0, pb)];
+  } else {
+    ps = [pt(0, P), pt(qs, P), ...curve(mc, qs, 0)];
+  }
+  s += `<polygon points="${ps.join(' ')}" fill="var(--prod)" fill-opacity="0.22"/>`;
+  s += `<text class="pt" x="${X(qs * 0.25)}" y="${YU(P) + 18}">PS</text>`;
+  if (!isPC && has('AR')) {
+    const csP = [pt(0, P), ...curve(m.ar, 0, qs)];
+    s += `<polygon points="${csP.join(' ')}" fill="var(--rev)" fill-opacity="0.2"/>`;
+    s += `<text class="pt" x="${X(qs * 0.2)}" y="${(YU(m.ar(qs * 0.2)) + YU(P)) / 2 + 8}">CS</text>`;
+    let qc = null;
+    for (let q = qs; q <= QMAX; q += 0.005) { if (m.ar(q) - mc(q) <= 0) { qc = q; break; } }
+    if (qc) {
+      const dwl = [...curve(m.ar, qs, qc), ...curve(mc, qc, qs)];
+      s += `<polygon points="${dwl.join(' ')}" fill="var(--bad)" fill-opacity="0.32"/>`;
+      s += `<line class="guide" x1="${X(qc)}" x2="${X(qc)}" y1="${YU(mc(qc))}" y2="${G.axisY || G.bottom}"/>`;
+      s += `<text class="pt" x="${X(qc) + 6}" y="${YU(mc(qc)) - 8}">無謂損失（到 P = MC 的 Q）</text>`;
+    }
+  }
+  return s;
 }
 
 function annotate(m, cs, pts, G, mode) {
@@ -705,6 +744,7 @@ function buildControls() {
   $('#layout').querySelectorAll('button').forEach(b => b.onclick = () => { state.layout = b.dataset.v; sync(); });
   $('#book').onchange = e => { state.book = e.target.checked; try { localStorage.setItem('bookStyle', state.book ? '1' : '0'); } catch (_) {} sync(); };
   $('#pts').onchange = e => { state.showPoints = e.target.checked; sync(); };
+  $('#surp').onchange = e => { state.showSurplus = e.target.checked; sync(); };
   $('#prof').onchange = e => { state.showProfit = e.target.checked; sync(); };
   [['price', 'vPrice'], ['shift', 'vShift'], ['fc', 'vFc']].forEach(([k, v]) => {
     const inp = $('#' + k);
@@ -716,6 +756,7 @@ function buildControls() {
 function sync() {
   document.body.classList.toggle('book', state.book);
   $('#book').checked = state.book;
+  $('#surp').checked = state.showSurplus;
   document.querySelectorAll('#markets .chip').forEach(b => b.classList.toggle('on', state.markets.has(b.dataset.id)));
   document.querySelectorAll('#grid .cb').forEach(el => el.classList.toggle('on', state.curves.has(el.dataset.id)));
   document.querySelectorAll('#layout button').forEach(b => b.classList.toggle('on', b.dataset.v === state.layout));
